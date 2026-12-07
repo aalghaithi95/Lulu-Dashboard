@@ -289,6 +289,41 @@ tr:hover{background:#e3f2fd}
 .s2-brand-kpi small{font-size:9px}
 .s2-brand-hint{display:block;margin:4px 0 0}
 }
+/* Popup comparisons and independent monthly product view */
+.s2-modal-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.s2-compare-button{border:1px solid #283593;border-radius:4px;background:#fff;color:#283593;padding:7px 12px;font-family:inherit;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap}
+.s2-compare-button[aria-pressed="true"]{background:#283593;color:#fff}
+.s2-compare-button:focus-visible,.s2-product-controls button:focus-visible{outline:2px solid #1565c0;outline-offset:2px}
+.s2-chart-legend{display:flex;gap:10px 22px;flex-wrap:wrap;margin:10px 0;color:#37474f;font-size:12px}
+.s2-chart-legend span{display:inline-flex;align-items:center;gap:8px;overflow-wrap:anywhere}
+.s2-chart-legend i{display:inline-block;width:25px;flex:0 0 25px;border-top:3px solid}
+.s2-compare-controls{display:grid;grid-template-columns:140px repeat(3,minmax(0,1fr));gap:10px;margin:12px 0;background:#f5f7fb;border:1px solid #dce3ed;border-radius:6px;padding:12px}
+.s2-compare-controls label{display:flex;flex-direction:column;gap:5px;color:#37474f;font-size:11px;font-weight:600;min-width:0}
+.s2-compare-controls select,.s2-product-controls select{font-family:inherit;font-size:12px;border:1px solid #b7c4d6;border-radius:4px;padding:6px;background:#fff;color:#1a1a2e;min-width:0;max-width:100%}
+.s2-compare-summary{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.s2-brand-kpi small{overflow-wrap:anywhere}
+.s2-section-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.s2-section-heading h3{margin:0}
+.s2-product-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.s2-product-controls label{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:#37474f}
+.s2-view-switch{display:inline-flex;border:1px solid #9fa8da;border-radius:4px;overflow:hidden}
+.s2-view-switch button{font-family:inherit;font-size:11px;font-weight:600;background:#fff;color:#283593;border:0;padding:7px 10px;cursor:pointer}
+.s2-view-switch button+button{border-left:1px solid #9fa8da}
+.s2-view-switch button[aria-pressed="true"]{background:#283593;color:#fff}
+.s2-brand-table .s2-product-brand th{background:#e8eaf6;color:#283593;text-align:left;text-transform:none;font-size:12px;padding:9px}
+.s2-brand-table td.s2-empty-cell{padding:18px;color:#607080}
+.s2-monthly-table{min-width:740px;width:max-content;max-width:none}
+.s2-monthly-table th:first-child,.s2-monthly-table td:first-child{width:300px;min-width:300px;max-width:350px}
+.s2-monthly-table td:not(:first-child),.s2-monthly-table th:not(:first-child){min-width:75px}
+@media(max-width:768px){
+.s2-brand-modal .opp-modal-header{flex-wrap:wrap}
+.s2-modal-actions{margin-left:auto}
+.s2-compare-controls{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:9px}
+.s2-compare-controls label,.s2-product-controls label{font-size:11px}
+.s2-compare-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+.s2-product-controls{gap:8px}
+.s2-monthly-table th:first-child,.s2-monthly-table td:first-child{width:230px;min-width:230px;max-width:260px}
+}
 </style>
 </head>
 <body>
@@ -463,7 +498,7 @@ tr:hover{background:#e3f2fd}
 <dialog id="s2BrandModal" class="s2-brand-modal" aria-labelledby="s2BrandModalTitle" aria-describedby="s2BrandModalContext">
   <div class="opp-modal-header">
     <div><h2 class="opp-modal-title" id="s2BrandModalTitle">Brand Performance</h2><div class="s2-brand-context" id="s2BrandModalContext"></div></div>
-    <button type="button" class="opp-modal-close" id="s2BrandModalClose" onclick="closeS2BrandModal()" autofocus aria-label="Close brand performance">✕ Close</button>
+    <div class="s2-modal-actions"><button type="button" class="s2-compare-button" id="s2CompareToggle" aria-pressed="false" onclick="toggleS2Comparison()">Compare</button><button type="button" class="opp-modal-close" id="s2BrandModalClose" onclick="closeS2BrandModal()" autofocus aria-label="Close brand performance">✕ Close</button></div>
   </div>
   <div id="s2BrandModalBody"></div>
 </dialog>
@@ -1572,140 +1607,187 @@ h+='<tr style="font-weight:700;background:#283593;color:#fff"><td colspan="4" st
 h+='</tbody></table>';body.innerHTML=h;modal.classList.add('open');}
 
 /* ═══ TAB 1: BRAND / CATEGORY DETAILS ═══ */
-function s2Html(value){
-  return String(value==null?'':value).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
-}
-function s2BrandLink(cat,brand){
-  return '<a href="#s2BrandModal" class="s2-brand-link" data-s2-category="'+s2Html(cat)+'" data-s2-brand="'+s2Html(brand)+'" aria-haspopup="dialog" title="View monthly performance and active products">'+s2Html(brand)+'</a>';
-}
-function s2MonthLabel(ms){
-  if(!ms.length)return 'No months selected';
-  var consecutive=ms.every(function(m,i){return !i||m===ms[i-1]+1;});
-  return consecutive&&ms.length>1?MN[ms[0]]+'–'+MN[ms[ms.length-1]]:ms.map(function(m){return MN[m];}).join(', ');
-}
+function s2Html(value){return String(value==null?'':value).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+function s2BrandLink(cat,brand){return '<a href="#s2BrandModal" class="s2-brand-link" data-s2-category="'+s2Html(cat)+'" data-s2-brand="'+s2Html(brand)+'" aria-haspopup="dialog" title="View monthly performance and active products">'+s2Html(brand)+'</a>';}
+function s2MonthLabel(ms){if(!ms.length)return 'No months available';var consecutive=ms.every(function(m,i){return !i||m===ms[i-1]+1;});return consecutive&&ms.length>1?MN[ms[0]]+'–'+MN[ms[ms.length-1]]:ms.map(function(m){return MN[m];}).join(', ');}
 function s2Number(value){return Number(value).toLocaleString('en-US',{maximumFractionDigits:1});}
 function s2Change(cur,cmp){return cmp?(cur-cmp)/cmp:(cur>0?1:0);}
-function s2RawValue(yr,ms,cat,brand){
-  // Read calendar months directly even when the main comparison is MoM or 3M.
-  var oldGuard=_mB;_mB=true;
-  try{return gV(yr,ms,cat,brand);}finally{_mB=oldGuard;}
-}
+function s2Unit(){return tab1Metric==='PC'?'PCs':'OMR';}
+function s2Value(item){return item?(tab1Metric==='PC'?item.qty:item.sales):0;}
+function s2RawValue(yr,ms,cat,brand){var oldGuard=_mB;_mB=true;try{return gV(yr,ms,cat,brand);}finally{_mB=oldGuard;}}
+function s2YearMonths(yr){return getAM(yr).slice().sort(function(a,b){return a-b;});}
+function s2ChartMonths(yr){var available=s2YearMonths(yr),months=[];var end=available.length?available[available.length-1]:0;for(var m=1;m<=end;m++)months.push(m);return months;}
 function s2TrendData(cat,brand){
-  var selected=Array.from(selectedMonths).sort(function(a,b){return a-b;});
-  var available=getAM(curYear),prior=getAM(curYear-1);
-  var last=cmpMode==='YoY'&&selected.length?selected[selected.length-1]:(available.length?available[available.length-1]:0);
-  var points=[];
-  for(var m=1;m<=last;m++)points.push({month:m,cur:available.indexOf(m)>=0?s2RawValue(curYear,[m],cat,brand):null,cmp:prior.indexOf(m)>=0?s2RawValue(curYear-1,[m],cat,brand):null});
-  return points;
+  // Chart years follow the main year filters; its calendar range never uses selectedMonths or cmpMode.
+  var available=s2YearMonths(curYear),prior=s2YearMonths(cmpYear);
+  return s2ChartMonths(curYear).map(function(m){return{month:m,cur:available.indexOf(m)>=0?s2RawValue(curYear,[m],cat,brand):null,cmp:prior.indexOf(m)>=0?s2RawValue(cmpYear,[m],cat,brand):null};});
 }
-function s2TrendChart(points,unit){
-  if(!points.length)return '<div class="s2-brand-empty">No monthly data is available for this year.</div>';
-  var W=1040,H=290,L=78,R=30,T=52,B=38,pw=W-L-R,ph=H-T-B;
-  var values=[];points.forEach(function(p){if(p.cur!==null)values.push(p.cur);if(p.cmp!==null)values.push(p.cmp);});
-  var lo=Math.min.apply(null,[0].concat(values)),hi=Math.max.apply(null,[0].concat(values));
-  if(lo===hi)hi=lo+1;
+var S2_COLORS=['#1565c0','#bf6516','#7e57c2','#00897b'];
+function s2ChartMarkup(months,series,unit,label){
+  if(!months.length)return '<div class="s2-brand-empty">No monthly data is available for this year.</div>';
+  var W=1040,H=290,L=78,R=30,T=38,B=38,pw=W-L-R,ph=H-T-B,values=[];
+  series.forEach(function(s){s.values.forEach(function(v){if(v!==null)values.push(v);});});
+  var lo=Math.min.apply(null,[0].concat(values)),hi=Math.max.apply(null,[0].concat(values));if(lo===hi)hi=lo+1;
   var range=hi-lo;hi+=range*.12;if(lo<0)lo-=range*.08;
   function y(v){return T+(hi-v)/(hi-lo)*ph;}
-  function x(i){return L+(i+.5)*pw/points.length;}
+  function x(i){return L+(i+.5)*pw/months.length;}
   function axis(v){var a=Math.abs(v);return a>=1000000?(v/1000000).toFixed(1)+'m':a>=1000?(v/1000).toFixed(1)+'k':s2Number(v);}
-  var h='<div class="s2-brand-chart"><svg viewBox="0 0 '+W+' '+H+'" role="group" aria-label="Monthly brand performance, '+curYear+' versus '+(curYear-1)+'. Focus a month for exact values.">';
-  h+='<text x="'+L+'" y="22" fill="#607080" font-size="12">'+s2Html(unit)+'</text>';
-  h+='<line x1="690" y1="19" x2="714" y2="19" stroke="#1565c0" stroke-width="3"/><text x="723" y="23" fill="#37474f" font-size="12">'+curYear+'</text>';
-  h+='<line x1="805" y1="19" x2="829" y2="19" stroke="#bf6516" stroke-width="3" stroke-dasharray="6 4"/><text x="838" y="23" fill="#37474f" font-size="12">'+(curYear-1)+'</text>';
-  for(var t=0;t<=4;t++){
-    var v=lo+(hi-lo)*t/4,yy=y(v);
-    h+='<line x1="'+L+'" y1="'+yy+'" x2="'+(W-R)+'" y2="'+yy+'" stroke="#e4e9f0"/><text x="'+(L-10)+'" y="'+(yy+4)+'" text-anchor="end" fill="#607080" font-size="11">'+axis(v)+'</text>';
-  }
+  var h='<div class="s2-chart-legend">';
+  series.forEach(function(s){h+='<span><i style="border-color:'+s.color+';border-top-style:'+(s.dash?'dashed':'solid')+'"></i>'+s2Html(s.name)+'</span>';});
+  h+='</div><div class="s2-brand-chart"><svg viewBox="0 0 '+W+' '+H+'" role="group" aria-label="'+s2Html(label)+'"><text x="'+L+'" y="21" fill="#607080" font-size="12">'+s2Html(unit)+'</text>';
+  for(var t=0;t<=4;t++){var v=lo+(hi-lo)*t/4,yy=y(v);h+='<line x1="'+L+'" y1="'+yy+'" x2="'+(W-R)+'" y2="'+yy+'" stroke="#e4e9f0"/><text x="'+(L-10)+'" y="'+(yy+4)+'" text-anchor="end" fill="#607080" font-size="11">'+axis(v)+'</text>';}
   if(lo<0)h+='<line x1="'+L+'" y1="'+y(0)+'" x2="'+(W-R)+'" y2="'+y(0)+'" stroke="#94a3b8"/>';
-  [{key:'cmp',color:'#bf6516',dash:' stroke-dasharray="6 4"'},{key:'cur',color:'#1565c0',dash:''}].forEach(function(series){
-    var path='',drawing=false;
-    points.forEach(function(p,i){var v=p[series.key];if(v===null){drawing=false;return;}path+=(drawing?' L ':' M ')+x(i)+' '+y(v);drawing=true;});
-    if(path)h+='<path d="'+path+'" fill="none" stroke="'+series.color+'" stroke-width="3"'+series.dash+'/>';
-    points.forEach(function(p,i){if(p[series.key]!==null)h+='<circle cx="'+x(i)+'" cy="'+y(p[series.key])+'" r="4" fill="'+series.color+'" stroke="#fff" stroke-width="1.5"/>';});
+  series.forEach(function(s){
+    var path='',drawing=false;s.values.forEach(function(v,i){if(v===null){drawing=false;return;}path+=(drawing?' L ':' M ')+x(i)+' '+y(v);drawing=true;});
+    if(path)h+='<path data-s2-series="'+s2Html(s.name)+'" d="'+path+'" fill="none" stroke="'+s.color+'" stroke-width="3"'+(s.dash?' stroke-dasharray="'+s.dash+'"':'')+'/>';
+    s.values.forEach(function(v,i){if(v!==null)h+='<circle cx="'+x(i)+'" cy="'+y(v)+'" r="4" fill="'+s.color+'" stroke="#fff" stroke-width="1.5"/>';});
   });
-  points.forEach(function(p,i){
-    var label=MN[p.month]+' | '+curYear+': '+(p.cur===null?'No data':s2Number(p.cur)+' '+unit)+' | '+(curYear-1)+': '+(p.cmp===null?'No data':s2Number(p.cmp)+' '+unit);
-    if(p.cur!==null&&p.cmp!==null&&p.cmp!==0)label+=' | Change: '+fP((p.cur-p.cmp)/p.cmp);
-    h+='<text x="'+x(i)+'" y="'+(H-12)+'" text-anchor="middle" fill="#607080" font-size="12">'+MN[p.month]+'</text>';
-    h+='<g class="s2-brand-month" tabindex="0" role="img" aria-label="'+s2Html(label)+'" data-s2-month-detail="'+s2Html(label)+'"><title>'+s2Html(label)+'</title><line class="s2-brand-guide" x1="'+x(i)+'" y1="'+T+'" x2="'+x(i)+'" y2="'+(H-B)+'" stroke="#94a3b8" stroke-dasharray="3 3"/><rect x="'+(L+i*pw/points.length)+'" y="'+T+'" width="'+(pw/points.length)+'" height="'+ph+'" fill="transparent"/></g>';
+  months.forEach(function(m,i){
+    var detail=MN[m];series.forEach(function(s){detail+=' | '+s.name+': '+(s.values[i]===null?'No data':s2Number(s.values[i])+' '+unit);});
+    h+='<text x="'+x(i)+'" y="'+(H-12)+'" text-anchor="middle" fill="#607080" font-size="12">'+MN[m]+'</text>';
+    h+='<g class="s2-brand-month" tabindex="0" role="img" aria-label="'+s2Html(detail)+'" data-s2-month-detail="'+s2Html(detail)+'"><title>'+s2Html(detail)+'</title><line class="s2-brand-guide" x1="'+x(i)+'" y1="'+T+'" x2="'+x(i)+'" y2="'+(H-B)+'" stroke="#94a3b8" stroke-dasharray="3 3"/><rect x="'+(L+i*pw/months.length)+'" y="'+T+'" width="'+(pw/months.length)+'" height="'+ph+'" fill="transparent"/></g>';
   });
   return h+'</svg></div><div id="s2BrandChartReadout" class="s2-brand-chart-readout" aria-live="polite">Hover, tap or focus a month to see its values.</div>';
 }
+function s2TrendChart(points,unit){return s2ChartMarkup(points.map(function(p){return p.month;}),[{name:String(curYear),color:S2_COLORS[0],values:points.map(function(p){return p.cur;})},{name:String(cmpYear),color:S2_COLORS[1],dash:'6 4',values:points.map(function(p){return p.cmp;})}],unit,'Monthly brand performance, '+curYear+' versus '+cmpYear+'.');}
 function s2TrendSection(cat,brand){
-  var points=s2TrendData(cat,brand),unit=tab1Metric==='PC'?'PCs':'OMR';
-  var curTotal=0,cmpTotal=0,curCount=0,cmpCount=0;
+  var points=s2TrendData(cat,brand),unit=s2Unit(),curTotal=0,cmpTotal=0,curCount=0,cmpCount=0;
   points.forEach(function(p){if(p.cur!==null){curTotal+=p.cur;curCount++;}if(p.cmp!==null){cmpTotal+=p.cmp;cmpCount++;}});
-  var complete=points.length>0&&curCount===points.length&&cmpCount===points.length;
-  var period=points.length?s2MonthLabel(points.map(function(p){return p.month;})):'';
-  var h='<section class="s2-brand-section"><h3>Section 1: Monthly Brand Performance — YTD vs Last Year</h3><p class="s2-brand-note">'+s2Html(period)+' · '+curYear+' vs '+(curYear-1)+' · '+unit+' · Monthly totals within '+s2Html(cat)+'.</p>';
+  var complete=points.length>0&&curCount===points.length&&cmpCount===points.length,period=s2MonthLabel(points.map(function(p){return p.month;}));
+  var h='<section class="s2-brand-section" id="s2BrandChartSection"><h3>Section 1: Monthly Brand Performance — YTD Comparison</h3><p class="s2-brand-note">'+s2Html(period)+' · '+curYear+' vs '+cmpYear+' · '+unit+'. All available months, independent of the main tab’s month selection.</p>';
   if(points.length){
     h+='<div class="s2-brand-summary"><div class="s2-brand-kpi"><small>'+curYear+' YTD'+(curCount<points.length?' (available months)':'')+'</small><strong>'+s2Number(curTotal)+'</strong> '+unit+'</div>';
-    h+='<div class="s2-brand-kpi"><small>'+(curYear-1)+' YTD'+(cmpCount<points.length?' (available months)':'')+'</small><strong>'+(cmpCount?s2Number(cmpTotal):'—')+'</strong> '+(cmpCount?unit:'')+'</div>';
+    h+='<div class="s2-brand-kpi"><small>'+cmpYear+' YTD'+(cmpCount<points.length?' (available months)':'')+'</small><strong>'+(cmpCount?s2Number(cmpTotal):'—')+'</strong> '+(cmpCount?unit:'')+'</div>';
     h+='<div class="s2-brand-kpi"><small>YTD change</small><strong class="'+(complete?cl(curTotal-cmpTotal):'')+'">'+(complete?(cmpTotal?fP((curTotal-cmpTotal)/cmpTotal):(curTotal>0?'New':'—')):'—')+'</strong></div></div>';
   }
   h+=s2TrendChart(points,unit);
   if(points.length&&!complete)h+='<p class="s2-brand-note">Some months have no loaded data. Gaps mean unavailable data; YTD change is shown only when both years cover the full period.</p>';
   return h+'</section>';
 }
-function s2ProductTotals(cat,brand,role,ms){
-  var span=cmpMode==='YoY'?null:modeSpans(role);
-  if(!span)span={spans:[{yr:role==='cur'?curYear:cmpYear,ms:ms}],div:1};
+var s2Popup=null,s2BrandTrigger=null,s2BrandScroll='';
+function s2SelectedBrands(){return s2Popup?[s2Popup.brand].concat(s2Popup.compareBrands.filter(function(b){return !!b;})):[];}
+function s2AvailableBrands(cat){
+  var brands=Object.create(null),oldGuard=_mB;_mB=true;
+  try{ALL_YEARS.forEach(function(y){gB(y,s2YearMonths(y),cat).forEach(function(b){brands[b]=true;});});}finally{_mB=oldGuard;}
+  if(s2Popup)brands[s2Popup.brand]=true;return Object.keys(brands).sort();
+}
+function s2YearOptions(year){return ALL_YEARS.slice().sort(function(a,b){return b-a;}).map(function(y){return '<option value="'+y+'"'+(y===year?' selected':'')+'>'+y+'</option>';}).join('');}
+function s2CompareSection(){
+  var state=s2Popup,brands=s2SelectedBrands(),available=s2AvailableBrands(state.cat),year=state.compareYear,months=s2ChartMonths(year),loaded=s2YearMonths(year),unit=s2Unit();
+  var h='<section class="s2-brand-section" id="s2BrandChartSection"><h3>Section 1: Brand Comparison — Monthly Performance</h3><p class="s2-brand-note">Compare '+s2Html(state.brand)+' with up to three other brands in '+s2Html(state.cat)+'.</p>';
+  h+='<div class="s2-compare-controls"><label for="s2CompareYear">Comparison year<select id="s2CompareYear" onchange="setS2CompareYear(this.value)">'+s2YearOptions(year)+'</select></label>';
+  for(var slot=0;slot<3;slot++){
+    h+='<label for="s2CompareBrand'+slot+'">Compare brand '+(slot+1)+'<select id="s2CompareBrand'+slot+'" onchange="setS2CompareBrand('+slot+',this.value)"><option value="">Select a brand</option>';
+    available.forEach(function(b){if(b===state.brand)return;var chosen=state.compareBrands[slot]===b,used=state.compareBrands.indexOf(b)>=0;h+='<option value="'+s2Html(b)+'"'+(chosen?' selected':'')+(used&&!chosen?' disabled':'')+'>'+s2Html(b)+'</option>';});
+    h+='</select></label>';
+  }
+  h+='</div><p class="s2-brand-note">'+s2Html(s2MonthLabel(loaded))+' '+year+' · '+unit+' · Selected brand: <strong>'+s2Html(state.brand)+'</strong></p>';
+  var series=brands.map(function(b,i){return{name:b,color:S2_COLORS[i],dash:i?'6 '+(i+2):'',values:months.map(function(m){return loaded.indexOf(m)>=0?s2RawValue(year,[m],state.cat,b):null;})};});
+  h+='<div class="s2-brand-summary s2-compare-summary">';
+  series.forEach(function(s){var total=s.values.reduce(function(sum,v){return sum+(v===null?0:v);},0);h+='<div class="s2-brand-kpi" style="border-top:3px solid '+s.color+'"><small>'+s2Html(s.name)+' · '+year+'</small><strong>'+s2Number(total)+'</strong> '+unit+'</div>';});
+  h+='</div>'+s2ChartMarkup(months,series,unit,'Monthly brand comparison for '+year+', '+brands.join(', ')+'.');
+  if(brands.length===1)h+='<p class="s2-brand-note">Select another brand above to add its line and products.</p>';
+  return h+'</section>';
+}
+function s2CollectProducts(cat,brand,span){
   var products=Object.create(null);
   span.spans.forEach(function(part){part.ms.forEach(function(m){
     var source=mainOutlet==='All'?(IIDX[part.yr]&&IIDX[part.yr][m]&&IIDX[part.yr][m][cat]):(OPDX[part.yr]&&OPDX[part.yr][m]&&OPDX[part.yr][m][mainOutlet]&&OPDX[part.yr][m][mainOutlet][cat]);
     if(!source)return;
     ['Regular','Promotion'].forEach(function(st){var items=source[st];if(!items)return;Object.keys(items).forEach(function(k){
       var it=items[k];if(it.brand!==brand)return;
-      // Material identifies a product across description changes; unnamed materials stay distinct.
       var key=JSON.stringify([st,it.mat||'',it.mat?'':it.desc,it.mat?'':it.size,it.mat?'':it.uom]);
-      var p=products[key];
-      if(!p)p=products[key]={desc:it.desc,mat:it.mat,size:it.size,uom:it.uom,st:st,sales:0,qty:0};
+      var p=products[key];if(!p)p=products[key]={desc:it.desc,mat:it.mat,size:it.size,uom:it.uom,st:st,sales:0,qty:0,monthly:Object.create(null)};
       p.sales+=it.sales;p.qty+=it.qty;
-    });
-    });
+      var ym=part.yr*100+m,monthly=p.monthly[ym]||(p.monthly[ym]={sales:0,qty:0});monthly.sales+=it.sales;monthly.qty+=it.qty;
+    });});
   });});
-  Object.keys(products).forEach(function(k){products[k].sales/=span.div;products[k].qty/=span.div;});
-  return products;
+  Object.keys(products).forEach(function(k){products[k].sales/=span.div;products[k].qty/=span.div;});return products;
 }
-function s2ProductSection(cat,brand){
-  var ms=Array.from(selectedMonths).sort(function(a,b){return a-b;});
-  var current=s2ProductTotals(cat,brand,'cur',ms),comparison=s2ProductTotals(cat,brand,'cmp',ms);
-  var catCur=gV(curYear,ms,cat),catCmp=gV(cmpYear,ms,cat),isPC=tab1Metric==='PC',unit=isPC?'PCs':'OMR';
-  var products=Object.keys(current).filter(function(k){return current[k].sales>0;}).map(function(k){
-    var p=current[k],prev=comparison[k],cur=isPC?p.qty:p.sales,cmp=prev?(isPC?prev.qty:prev.sales):0;
-    return {info:p,cur:cur,cmp:cmp,share:catCur?cur/catCur:0,prevShare:catCmp?cmp/catCmp:0};
-  }).sort(function(a,b){return b.cur-a.cur||a.info.desc.localeCompare(b.info.desc);});
-  var period=cmpMode==='YoY'?s2MonthLabel(ms)+' · '+curYear+' vs '+cmpYear:modeLbl('cur')+' vs '+modeLbl('cmp');
-  var h='<section class="s2-brand-section"><h3>Section 2: Active Products ('+products.length+')</h3><p class="s2-brand-note">'+s2Html(period)+' · '+unit+'. Active = positive sales value in the current comparison period. Market share is each product’s share of the full category, using the same filters as the main table.</p>';
-  if(!products.length)return h+'<div class="s2-brand-empty">No active products for '+s2Html(brand)+' in '+s2Html(cat)+' for this period and outlet.</div></section>';
-  h+='<div class="s2-brand-table-wrap"><table class="s2-brand-table" id="s2BrandProducts"><thead><tr><th scope="col">Product</th><th scope="col">'+s2Html(modeLbl('cmp'))+'</th><th scope="col">'+s2Html(modeLbl('cur'))+'</th><th scope="col">Chg</th><th scope="col">'+s2Html(modeLbl('cur'))+' Market Share</th><th scope="col">'+msVsLbl()+'</th></tr></thead><tbody>';
-  var totalCur=0,totalCmp=0;
-  products.forEach(function(p){
-    totalCur+=p.cur;totalCmp+=p.cmp;var it=p.info,change=s2Change(p.cur,p.cmp),shareChange=p.share-p.prevShare;
-    var details=[];if(it.mat)details.push('Code: '+it.mat);if(it.size)details.push(it.size+(it.uom?' '+it.uom:''));else if(it.uom)details.push(it.uom);details.push(it.st);
-    h+='<tr><td><div>'+s2Html(it.desc||it.mat||'Unnamed product')+'</div><div class="s2-product-meta">'+s2Html(details.join(' · '))+'</div></td><td>'+fN(p.cmp)+'</td><td>'+fN(p.cur)+'</td><td class="'+cl(change)+'">'+fP(change)+'</td><td>'+fP(p.share)+'</td><td class="'+cl(shareChange)+'">'+fPP(shareChange)+'</td></tr>';
+function s2ProductTotals(cat,brand,role,ms){var span=cmpMode==='YoY'?null:modeSpans(role);if(!span)span={spans:[{yr:role==='cur'?curYear:cmpYear,ms:ms}],div:1};return s2CollectProducts(cat,brand,span);}
+function s2AnnualProducts(cat,brand,year,months){return s2CollectProducts(cat,brand,{spans:[{yr:year,ms:months}],div:1});}
+function s2ProductLabel(it){return s2Html(it.desc||'Unnamed product')+' ('+(it.st==='Promotion'?'Promo':'Regular')+')';}
+function s2ProductContext(){
+  if(s2Popup.compare){var year=s2Popup.compareYear,ms=s2YearMonths(year);return{months:ms,year:year,prior:year-1,curLabel:year,cmpLabel:year-1,shareLabel:'MS vs LY',period:s2MonthLabel(ms)+' · '+year+' vs '+(year-1),catCur:s2RawValue(year,ms,s2Popup.cat),catCmp:s2RawValue(year-1,ms,s2Popup.cat)};}
+  var ms=Array.from(selectedMonths).sort(function(a,b){return a-b;});return{months:ms,curLabel:modeLbl('cur'),cmpLabel:modeLbl('cmp'),shareLabel:msVsLbl(),period:cmpMode==='YoY'?s2MonthLabel(ms)+' · '+curYear+' vs '+cmpYear:modeLbl('cur')+' vs '+modeLbl('cmp'),catCur:gV(curYear,ms,s2Popup.cat),catCmp:gV(cmpYear,ms,s2Popup.cat)};
+}
+function s2SummaryGroups(brands,ctx){
+  return brands.map(function(brand){
+    var current=s2Popup.compare?s2AnnualProducts(s2Popup.cat,brand,ctx.year,ctx.months):s2ProductTotals(s2Popup.cat,brand,'cur',ctx.months);
+    var prior=s2Popup.compare?s2AnnualProducts(s2Popup.cat,brand,ctx.prior,ctx.months):s2ProductTotals(s2Popup.cat,brand,'cmp',ctx.months);
+    var rows=Object.keys(current).filter(function(k){return current[k].sales>0;}).map(function(k){return{info:current[k],cur:s2Value(current[k]),cmp:s2Value(prior[k])};});
+    rows.sort(function(a,b){return b.cur-a.cur||a.info.desc.localeCompare(b.info.desc);});return{brand:brand,rows:rows};
   });
-  var change=s2Change(totalCur,totalCmp),share=catCur?totalCur/catCur:0,prevShare=catCmp?totalCmp/catCmp:0;
-  h+='</tbody><tfoot><tr class="total-row"><td>Total Active Products ('+products.length+')</td><td>'+fN(totalCmp)+'</td><td>'+fN(totalCur)+'</td><td class="'+cl(change)+'">'+fP(change)+'</td><td>'+fP(share)+'</td><td class="'+cl(share-prevShare)+'">'+fPP(share-prevShare)+'</td></tr></tfoot></table></div></section>';
-  return h;
 }
-var s2BrandTrigger=null,s2BrandScroll='';
+function s2SummaryCells(cur,cmp,ctx){var change=s2Change(cur,cmp),share=ctx.catCur?cur/ctx.catCur:0,prior=ctx.catCmp?cmp/ctx.catCmp:0;return '<td>'+fN(cmp)+'</td><td>'+fN(cur)+'</td><td class="'+cl(change)+'">'+fP(change)+'</td><td>'+fP(share)+'</td><td class="'+cl(share-prior)+'">'+fPP(share-prior)+'</td>';}
+function s2SummaryTable(groups,ctx){
+  var grouped=s2Popup.compare,totalCur=0,totalCmp=0,count=0;
+  var h='<div class="s2-brand-table-wrap"><table class="s2-brand-table" id="s2BrandProducts"><thead><tr><th scope="col">Product</th><th scope="col">'+s2Html(ctx.cmpLabel)+'</th><th scope="col">'+s2Html(ctx.curLabel)+'</th><th scope="col">Chg</th><th scope="col">'+s2Html(ctx.curLabel)+' Market Share</th><th scope="col">'+ctx.shareLabel+'</th></tr></thead><tbody>';
+  groups.forEach(function(group,index){
+    var gc=0,gp=0;if(grouped)h+='<tr class="s2-product-brand"><th colspan="6" scope="rowgroup" style="border-left:4px solid '+S2_COLORS[index]+'">'+s2Html(group.brand)+' · '+group.rows.length+' active products</th></tr>';
+    group.rows.forEach(function(row){gc+=row.cur;gp+=row.cmp;count++;h+='<tr data-s2-product="true" data-s2-product-brand="'+s2Html(group.brand)+'"><td>'+s2ProductLabel(row.info)+'</td>'+s2SummaryCells(row.cur,row.cmp,ctx)+'</tr>';});
+    if(!group.rows.length)h+='<tr><td colspan="6" class="s2-empty-cell">No active products for '+s2Html(group.brand)+' in this period.</td></tr>';
+    if(grouped)h+='<tr class="total-row"><td>'+s2Html(group.brand)+' Total</td>'+s2SummaryCells(gc,gp,ctx)+'</tr>';totalCur+=gc;totalCmp+=gp;
+  });
+  return h+'</tbody><tfoot><tr class="total-row"><td>Total Active Products ('+count+')</td>'+s2SummaryCells(totalCur,totalCmp,ctx)+'</tr></tfoot></table></div>';
+}
+function s2MonthlyGroups(brands,year,months){return brands.map(function(brand){var items=s2AnnualProducts(s2Popup.cat,brand,year,months);var rows=Object.keys(items).map(function(k){return items[k];}).filter(function(it){return it.sales>0;}).sort(function(a,b){return s2Value(b)-s2Value(a)||a.desc.localeCompare(b.desc);});return{brand:brand,rows:rows};});}
+function s2MonthlyTable(groups,year,months){
+  if(!months.length)return '<div class="s2-brand-empty">No monthly data is available for '+year+'.</div>';
+  var grouped=s2Popup.compare,totals=months.map(function(){return 0;}),count=0,cols=months.length+1;
+  var h='<div class="s2-brand-table-wrap"><table class="s2-brand-table s2-monthly-table" id="s2BrandProducts"><thead><tr><th scope="col">Product</th>';
+  months.forEach(function(m){h+='<th scope="col">'+MN[m]+'</th>';});h+='</tr></thead><tbody>';
+  groups.forEach(function(group,index){
+    var subtotals=months.map(function(){return 0;});if(grouped)h+='<tr class="s2-product-brand"><th colspan="'+cols+'" scope="rowgroup" style="border-left:4px solid '+S2_COLORS[index]+'">'+s2Html(group.brand)+' · '+group.rows.length+' active products</th></tr>';
+    group.rows.forEach(function(it){count++;h+='<tr data-s2-product="true" data-s2-product-brand="'+s2Html(group.brand)+'"><td>'+s2ProductLabel(it)+'</td>';months.forEach(function(m,i){var value=s2Value(it.monthly[year*100+m]);subtotals[i]+=value;h+='<td>'+fN(value)+'</td>';});h+='</tr>';});
+    if(!group.rows.length)h+='<tr><td colspan="'+cols+'" class="s2-empty-cell">No active products for '+s2Html(group.brand)+' in '+year+'.</td></tr>';
+    if(grouped){h+='<tr class="total-row"><td>'+s2Html(group.brand)+' Total</td>';subtotals.forEach(function(v){h+='<td>'+fN(v)+'</td>';});h+='</tr>';}
+    subtotals.forEach(function(v,i){totals[i]+=v;});
+  });
+  h+='</tbody><tfoot><tr class="total-row"><td>Total Active Products ('+count+')</td>';totals.forEach(function(v){h+='<td>'+fN(v)+'</td>';});return h+'</tr></tfoot></table></div>';
+}
+function s2ProductSection(){
+  var mode=s2Popup.compare?'comparison':'brand',view=s2Popup.views[mode],year=s2Popup.monthlyYears[mode],monthly=view==='monthly',brands=s2Popup.compare?s2SelectedBrands():[s2Popup.brand];
+  var ctx=monthly?null:s2ProductContext(),months=monthly?s2YearMonths(year):[],groups=monthly?s2MonthlyGroups(brands,year,months):s2SummaryGroups(brands,ctx),count=0;
+  groups.forEach(function(g){count+=g.rows.length;});
+  var h='<section class="s2-brand-section" id="s2ProductsSection"><div class="s2-section-heading"><h3>Section 2: Active Products ('+count+')</h3><div class="s2-product-controls"><div class="s2-view-switch" role="group" aria-label="Product table view"><button type="button" id="s2SummaryView" aria-pressed="'+(!monthly)+'" onclick="setS2ProductView(\'summary\')">Summary</button><button type="button" id="s2MonthlyView" aria-pressed="'+monthly+'" onclick="setS2ProductView(\'monthly\')">Monthly View</button></div>';
+  if(monthly)h+='<label for="s2ProductYear">Year <select id="s2ProductYear" onchange="setS2ProductYear(this.value)">'+s2YearOptions(year)+'</select></label>';
+  h+='</div></div>';
+  if(monthly)h+='<p class="s2-brand-note">'+s2Html(s2MonthLabel(months))+' '+year+' · '+s2Unit()+'. Monthly breakdown uses this section’s year only. Active products have positive total sales in this year.</p>';
+  else{
+    h+='<p class="s2-brand-note">'+s2Html(ctx.period)+' · '+s2Unit()+'. Active = positive sales value in this period. Market share is each product’s share of the full category.</p>';
+    if(s2Popup.compare&&!s2YearMonths(ctx.prior).length)h+='<p class="s2-brand-note">No comparison data is loaded for '+ctx.prior+'.</p>';
+  }
+  h+=monthly?s2MonthlyTable(groups,year,months):s2SummaryTable(groups,ctx);return h+'</section>';
+}
+function renderS2BrandModal(productsOnly){
+  if(!s2Popup)return;var body=document.getElementById('s2BrandModalBody'),scroll=body.scrollTop,focusId=document.activeElement&&document.activeElement.id;
+  if(productsOnly){var section=document.getElementById('s2ProductsSection');if(section)section.outerHTML=s2ProductSection();}
+  else{
+    document.getElementById('s2BrandModalTitle').textContent=s2Popup.compare?'Brand Comparison — '+s2Popup.cat:s2Popup.brand+' — '+s2Popup.cat;
+    document.getElementById('s2BrandModalContext').textContent=(mainOutlet==='All'?'All Outlets':mainOutlet)+' · '+(tab1Metric==='PC'?'PCs':'Sales Value (OMR)');
+    var button=document.getElementById('s2CompareToggle');button.textContent=s2Popup.compare?'Back to Brand':'Compare';button.setAttribute('aria-pressed',String(s2Popup.compare));
+    body.innerHTML=(s2Popup.compare?s2CompareSection():s2TrendSection(s2Popup.cat,s2Popup.brand))+s2ProductSection();
+  }
+  if(focusId){var focus=document.getElementById(focusId);if(focus)focus.focus({preventScroll:true});}body.scrollTop=scroll;
+}
+function toggleS2Comparison(){if(!s2Popup)return;s2Popup.compare=!s2Popup.compare;renderS2BrandModal(false);document.getElementById('s2BrandModalBody').scrollTop=0;}
+function setS2CompareYear(value){var year=+value;if(!s2Popup||ALL_YEARS.indexOf(year)<0)return;s2Popup.compareYear=year;renderS2BrandModal(false);}
+function setS2CompareBrand(slot,value){
+  if(!s2Popup||slot<0||slot>2||slot%1)return;
+  if(value&&(value===s2Popup.brand||s2AvailableBrands(s2Popup.cat).indexOf(value)<0||s2Popup.compareBrands.some(function(b,i){return i!==slot&&b===value;})))return;
+  s2Popup.compareBrands[slot]=value;renderS2BrandModal(false);
+}
+function setS2ProductView(view){if(!s2Popup||(view!=='summary'&&view!=='monthly'))return;s2Popup.views[s2Popup.compare?'comparison':'brand']=view;renderS2BrandModal(true);}
+function setS2ProductYear(value){var year=+value;if(!s2Popup||ALL_YEARS.indexOf(year)<0)return;s2Popup.monthlyYears[s2Popup.compare?'comparison':'brand']=year;renderS2BrandModal(true);}
 function openS2BrandModal(cat,brand,trigger){
-  var modal=document.getElementById('s2BrandModal');
-  document.getElementById('s2BrandModalTitle').textContent=brand+' — '+cat;
-  document.getElementById('s2BrandModalContext').textContent=(mainOutlet==='All'?'All Outlets':mainOutlet)+' · '+(tab1Metric==='PC'?'PCs':'Sales Value (OMR)');
-  var body=document.getElementById('s2BrandModalBody');
-  body.innerHTML=s2TrendSection(cat,brand)+s2ProductSection(cat,brand);
-  s2BrandTrigger=trigger||document.activeElement;
+  var modal=document.getElementById('s2BrandModal');s2Popup={cat:cat,brand:brand,compare:false,compareYear:curYear,compareBrands:['','',''],views:{brand:'summary',comparison:'summary'},monthlyYears:{brand:curYear,comparison:curYear}};
+  s2BrandTrigger=trigger||document.activeElement;renderS2BrandModal(false);
   if(!modal.open){s2BrandScroll=document.body.style.overflow;document.body.style.overflow='hidden';modal.showModal();}
-  body.scrollTop=0;
-  document.getElementById('s2BrandModalClose').focus();
+  document.getElementById('s2BrandModalBody').scrollTop=0;document.getElementById('s2BrandModalClose').focus();
 }
 function closeS2BrandModal(){var modal=document.getElementById('s2BrandModal');if(modal.open)modal.close();}
-document.addEventListener('click',function(e){
-  var link=e.target.closest('.s2-brand-link');if(!link)return;
-  e.preventDefault();openS2BrandModal(link.getAttribute('data-s2-category'),link.getAttribute('data-s2-brand'),link);
-});
+document.addEventListener('click',function(e){var link=e.target.closest('.s2-brand-link');if(!link)return;e.preventDefault();openS2BrandModal(link.getAttribute('data-s2-category'),link.getAttribute('data-s2-brand'),link);});
 (function(){
   var modal=document.getElementById('s2BrandModal');
   modal.addEventListener('click',function(e){if(e.target!==modal)return;var box=modal.getBoundingClientRect();if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)closeS2BrandModal();});
